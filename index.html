@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暫定外觀模擬器 — 第一角法 1:3 三視圖 PDF 匯出</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;color:#263746;font-family:system-ui,sans-serif}
+header{background:white;padding:20px 24px;border-bottom:1px solid #d8e0e8}
+h1{font-size:23px;margin:0 0 8px}
+.sub{color:#687b8c;font-size:13px;line-height:1.6}
+.notice{margin-top:12px;padding:10px;background:#fff7e8;border-left:4px solid #d29a36;font-size:13px;line-height:1.6}
+main{max-width:1540px;margin:auto;padding:18px;display:grid;grid-template-columns:310px 1fr;gap:18px}
+.panel{background:white;border:1px solid #d8e0e8;border-radius:12px;padding:16px}
+h2{font-size:17px;margin:0 0 14px}
+.group{margin-bottom:18px}
+h3{font-size:14px;color:#36536b;margin:0 0 8px}
+.p{display:grid;grid-template-columns:1fr 90px 30px;gap:7px;align-items:center;border-top:1px solid #edf1f5;padding:8px 0}
+.p label{font-size:12px}
+.p small{display:block;color:#718096;font-size:10px}
+input,select{width:100%;padding:7px;border:1px solid #cbd5df;border-radius:6px;font-size:14px;background:#fff;color:#263746}
+input:disabled{background:#f2f4f6}
+.calc-val{
+    padding:7px;
+    border:1px solid #b8d0c4;
+    border-radius:6px;
+    font-size:14px;
+    font-weight:bold;
+    background:#eef7f2;
+    color:#28734f;
+    text-align:right;
+}
+.unit{font-size:11px;color:#718096}
+.ok{color:#28734f}
+.unknown{color:#9a6717}
+button{padding:8px 11px;border:1px solid #bbc9d5;border-radius:7px;background:#fff;cursor:pointer;width:100%;margin-bottom:8px;color:#263746;transition:background .15s,border-color .15s}
+button:hover{background:#f4f7fa}
+button.active{background:#385b76;color:white;border-color:#263746}
+button.primary{background:#28734f;color:white;border-color:#1e583c;font-weight:bold}
+button.primary:hover{background:#216042}
+button.preview-btn{background:#eef5fb;color:#264b68;border-color:#8fb1cc;font-weight:bold}
+button.preview-btn:hover{background:#dcebfa}
+svg{width:100%;height:100%;display:block;background:#fbfcfd;border:1px solid #cfd8e3;border-radius:6px}
+.shape{fill:#dce8f1;stroke:#385b76;stroke-width:2}
+.base{fill:#e9e2d5;stroke:#776b58;stroke-width:2}
+.iso-shape{fill:#c6dbe8;stroke:#29465b;stroke-width:1.6}
+.iso-shape-top{fill:#dcebf5;stroke:#29465b;stroke-width:1.6}
+.iso-base{fill:#dcd0bc;stroke:#5c5141;stroke-width:1.6}
+.iso-base-top{fill:#eae1d0;stroke:#5c5141;stroke-width:1.6}
+.explode-tag{font-size:11px;fill:#263746;font-weight:600}
+.axis{stroke:#687b8c;stroke-width:0.8;stroke-dasharray:10 3 2 3;fill:none}
+.proj-line{stroke:#c9a68a;stroke-width:0.9;stroke-dasharray:4 4;fill:none}
+.hidden-line{stroke:#718096;stroke-width:1;stroke-dasharray:2.5 2.5;fill:none}
+.dimline{stroke:#526779;stroke-width:1;fill:none}
+.dim{font-size:11px;fill:#36536b;font-weight:500}
+.unknown-dim{font-size:10.5px;fill:#9a6717;font-weight:600}
+.view-label{font-size:12px;fill:#263746;font-weight:bold}
+.proj-badge{font-size:11px;fill:#385b76;font-weight:bold}
+.note{font-size:12px;color:#718096;line-height:1.7;margin-top:14px}
+.err{color:#b42318;font-size:12px;min-height:18px}
+
+.export-box{
+    background:#f4f8fb;
+    border:1px solid #c5d5e4;
+    border-radius:8px;
+    padding:12px;
+    margin-top:14px;
+}
+.export-box label.field-label{display:block;font-size:12px;font-weight:bold;color:#36536b;margin:8px 0 4px}
+.filename-row{display:flex;align-items:center;gap:6px}
+.filename-row input{font-size:13px;padding:6px 8px}
+.filename-ext{font-size:12px;color:#526779;font-weight:bold;white-space:nowrap}
+.check-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.check-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:#263746;
+    background:#fff;
+    border:1px solid #d8e0e8;
+    border-radius:6px;
+    padding:7px 10px;
+    cursor:pointer;
+}
+.check-item input[type="checkbox"]{width:auto;margin:0;cursor:pointer}
+.export-tip{font-size:11px;color:#4a5e70;background:#e6f0f8;padding:8px;border-radius:6px;margin-top:10px;line-height:1.55}
+.export-actions{display:grid;grid-template-columns:1fr;gap:6px;margin-top:12px}
+.export-actions button{margin-bottom:0}
+
+.preview-modal-box{
+    display:none;
+    background:#f7fafc;
+    border:2px solid #28734f;
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:16px;
+}
+.preview-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+    flex-wrap:wrap;
+}
+.preview-header h3{margin:0;color:#1e583c;font-size:15px}
+.preview-header button{width:auto;margin:0;padding:5px 10px;font-size:12px}
+.preview-img-wrap{
+    background:#e9eef3;
+    border:1px solid #cbd5df;
+    border-radius:8px;
+    padding:12px;
+    text-align:center;
+    max-height:540px;
+    overflow:auto;
+}
+.preview-img-wrap img{
+    max-width:100%;
+    height:auto;
+    box-shadow:0 4px 14px rgba(0,0,0,0.12);
+    background:#fff;
+}
+
+.main-view-box{
+    background:#fff;
+    border:2px solid #385b76;
+    border-radius:8px;
+    padding:14px;
+    margin-bottom:16px;
+}
+.toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+}
+.toolbar button{
+    width:auto;
+    flex:1;
+    min-width:140px;
+    font-weight:bold;
+}
+.collapsible-section{
+    display:none;
+    grid-template-columns: 1fr;
+    gap:14px;
+    background:#e6ecf2;
+    padding:14px;
+    border:2px solid #9aa9b6;
+    border-radius:8px;
+    margin-top:14px;
+}
+.cell{
+    background:#fff;
+    border:1px solid #b8c4d0;
+    border-radius:6px;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+}
+.cell-title{
+    font-size:14px;
+    font-weight:bold;
+    color:#263746;
+    margin-bottom:6px;
+    padding-bottom:4px;
+    border-bottom:1px solid #edf1f5;
+    display:flex;
+    justify-content:space-between;
+}
+.cell-title span{font-size:11px;font-weight:normal;color:#687b8c}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}}
+</style></head><body>
+<header>
+<h1>暫定外觀模擬器 — 第一角法 1:3 三視圖 PDF 匯出</h1>
+<div class="sub">參數調整、第一角法三視圖與立體圖即時伸縮預覽、匯出前預覽與自訂檔名、單一 PDF 匯出（單位：mm）</div>
+<div class="notice"><strong>第一角法配置與 PDF 1:3 列印說明：</strong>圖面與匯出圖均採用<strong>第一角法（左側視圖置於正視圖右方；俯視圖置於正視圖下方）</strong>。勾選的視圖會合併在<strong>同一個 PDF</strong> 中，繪圖比例為 <strong>1:3（實際尺寸：印出尺寸 = 3:1）</strong>並附校準尺（實際 100 mm 印出約 33.3 mm），列印時請選<strong>「100% 實際大小」</strong>。</div>
+</header>
+<main>
+<section class="panel">
+<h2>參數控制</h2>
+<div class="group">
+<h3>工件 A</h3>
+<div class="p"><label>A-01 外徑<small class="ok">已確認</small></label><input id="aD" type="number" min=".1" step="1" value="30"><span class="unit">mm</span></div>
+<div class="p"><label>A-02 高度<small class="ok">已確認</small></label><input id="aH" type="number" min=".1" step="1" value="50"><span class="unit">mm</span></div>
+</div>
+<div class="group">
+<h3>工件 B</h3>
+<div class="p"><label>B-01 長桿直徑<small class="ok">已確認</small></label><input id="bD" type="number" min=".1" step="1" value="10"><span class="unit">mm</span></div>
+<div class="p"><label>B-02 長桿長度<small class="ok">已確認</small></label><input id="bL" type="number" min=".1" step="1" value="150"><span class="unit">mm</span></div>
+</div>
+<div class="group">
+<h3>工件 C</h3>
+<div class="p"><label>C-01 底板外徑<small class="ok">已確認</small></label><input id="cD" type="number" min=".1" step="1" value="200"><span class="unit">mm</span></div>
+<div class="p"><label>C-02 底板厚度<small class="ok">已確認</small></label><input id="cT" type="number" min=".1" step="1" value="20"><span class="unit">mm</span></div>
+<div class="p"><label>中央凸起直徑<small class="ok">已確認</small></label><input id="cPD" type="number" min=".1" step="1" value="4"><span class="unit">mm</span></div>
+<div class="p"><label>中央凸起高度<small class="ok">已確認</small></label><input id="cPH" type="number" min=".1" step="1" value="10"><span class="unit">mm</span></div>
+</div>
+<div class="group">
+<h3>計算總尺寸</h3>
+<div class="p"><label>總體高度<small class="ok">A-02 + B-02 + C-02</small></label><div id="totalH" class="calc-val">220</div><span class="unit">mm</span></div>
+</div>
+<button id="reset">恢復原始確認值</button>
+
+<div class="export-box">
+<h3 style="margin:0 0 6px;color:#263746">三視圖 PDF 匯出（第一角法 / 1:3）</h3>
+<label class="field-label" for="exportTarget">1. 選擇圖面對象：</label>
+<select id="exportTarget">
+    <option value="assembly">1. 整體組合圖</option>
+    <option value="partA">2. 工件 A 圖面</option>
+    <option value="partB">3. 工件 B 圖面</option>
+    <option value="partC">4. 工件 C 圖面</option>
+</select>
+
+<label class="field-label">2. 勾選要納入同一個 PDF 的視圖：</label>
+<div class="check-list">
+    <label class="check-item"><input type="checkbox" id="chkFront" checked><span>正視圖（Front — 基準位置）</span></label>
+    <label class="check-item"><input type="checkbox" id="chkSide" checked><span>左側視圖（Left Side — 置於正視右方）</span></label>
+    <label class="check-item"><input type="checkbox" id="chkTop" checked><span>俯視圖（Top — 置於正視下方）</span></label>
+</div>
+
+<label class="field-label" for="exportFilename">3. 編輯匯出檔名：</label>
+<div class="filename-row">
+    <input id="exportFilename" type="text" value="第一角法_1to3_assembly" placeholder="請輸入檔名">
+    <span class="filename-ext">.pdf</span>
+</div>
+
+<div class="export-tip">
+• 檔案格式：<strong>單一 PDF（所選視圖合併同一檔）</strong><br>
+• 排版與比例：<strong>第一角法 · 1:3（300 DPI；實際尺寸：印出尺寸 = 3:1）</strong><br>
+• 列印：<strong>請選「100% 實際大小」</strong>
+</div>
+
+<div class="export-actions">
+    <button id="btnPreviewExport" class="preview-btn" type="button">預覽匯出圖面（1:3）</button>
+    <button id="btnExport" class="primary" type="button">匯出單一 PDF（1:3）</button>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>工程圖面預覽 — 第一角法排版（數值即時連動伸縮）</h2>
+<div class="err" id="err"></div>
+
+<div class="preview-modal-box" id="exportPreviewBox">
+    <div class="preview-header">
+        <h3 id="previewTitle">匯出圖面預覽（1:3）</h3>
+        <button id="btnClosePreview" type="button">關閉預覽</button>
+    </div>
+    <div class="preview-img-wrap">
+        <img id="exportPreviewImg" alt="匯出圖面預覽">
+    </div>
+</div>
+
+<div class="main-view-box">
+    <div class="cell-title" style="font-size:16px;">1. 整體組合圖（第一角法：正視圖＋右側左側視外觀＋下方俯視圖＋立體爆炸圖）<span>單位：mm（隨數值變長變短）</span></div>
+    <svg id="svg_assembly" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="整體組合第一角法圖面">
+        <g id="drawingAssembly"></g>
+    </svg>
+</div>
+
+<div class="toolbar">
+    <button id="toggleParts">展開各零件圖面 (A、B、C — 第一角法)</button>
+</div>
+
+<div class="collapsible-section" id="partsSection">
+    <div class="cell">
+        <div class="cell-title">2. 工件 A（第一角法：正視、右側左側視外觀與下方俯視）<span>完整外觀與隱藏線（單位：mm）</span></div>
+        <svg id="svg_partA" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" role="img" aria-label="工件A第一角法圖面">
+            <g id="drawingPartA"></g>
+        </svg>
+    </div>
+
+    <div class="cell">
+        <div class="cell-title">3. 工件 B（第一角法：正視、右側左側視外觀與下方俯視）<span>完整外觀與隱藏線（單位：mm）</span></div>
+        <svg id="svg_partB" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-label="工件B第一角法圖面">
+            <g id="drawingPartB"></g>
+        </svg>
+    </div>
+
+    <div class="cell">
+        <div class="cell-title">4. 工件 C（第一角法：正視、右側左側視外觀與下方俯視）<span>完整外觀與中央凸起（單位：mm）</span></div>
+        <svg id="svg_partC" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" role="img" aria-label="工件C第一角法圖面">
+            <g id="drawingPartC"></g>
+        </svg>
+    </div>
+</div>
+
+<div class="note">
+<strong>第一角法與 PDF 匯出說明：</strong>可先點擊「預覽匯出圖面（1:3）」檢視排版與檔名，再點擊「匯出單一 PDF（1:3）」下載檔案。
+</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), ids=["aD","aH","bD","bL","cD","cT","cPD","cPH"], initial=[30,50,10,150,200,20,4,10];
+const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+function formatNum(n){
+    return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(4)));
+}
+
+function getTotalHeight(v){
+    return v[1] + v[3] + v[5];
+}
+
+function getSanitizedFilename(){
+    let raw = $("exportFilename").value.trim();
+    if(!raw){
+        raw = `第一角法_1to3_${$("exportTarget").value}`;
+    }
+    raw = raw.replace(/[\\/:*?"<>|]+/g, "_");
+    if(!raw.toLowerCase().endsWith(".pdf")){
+        raw += ".pdf";
+    }
+    return raw;
+}
+
+function syncDefaultFilename(){
+    const target = $("exportTarget").value;
+    $("exportFilename").value = `第一角法_1to3_${target}`;
+}
+
+function centerLineSvg(x1, y1, x2, y2){
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="axis"/>`;
+}
+
+function projLineSvg(x1, y1, x2, y2){
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="proj-line"/>`;
+}
+
+// 第一角法標準投影符號（圓錐截頭在左、同心圓在右）
+function firstAngleBadgeSvg(x, y){
+    return `
+    <g transform="translate(${x},${y})">
+        <rect x="-12" y="-22" width="235" height="44" rx="6" fill="#f4f8fb" stroke="#c5d5e4"/>
+        <polygon points="0,-9 24,-15 24,15 0,9" fill="none" stroke="#385b76" stroke-width="1.4"/>
+        <circle cx="44" cy="0" r="15" fill="none" stroke="#385b76" stroke-width="1.4"/>
+        <circle cx="44" cy="0" r="9" fill="none" stroke="#385b76" stroke-width="1.4"/>
+        <line x1="-5" y1="0" x2="64" y2="0" class="axis"/>
+        <line x1="44" y1="-19" x2="44" y2="19" class="axis"/>
+        <text x="72" y="-2" class="proj-badge">第一角法</text>
+        <text x="72" y="12" font-size="9.5" fill="#687b8c">左視在右 · 俯視在下</text>
+    </g>`;
+}
+
+// 繪製圓柱體立體元件（側壁在底層、頂部橢圓在上方，呈現完整橢圓頂部）
+function isoCylinderSvg(cx, topY, botY, rx, ry, bodyClass, topClass){
+    const safeBotY = Math.max(botY, topY + 2);
+    const safeRx = Math.max(rx, 2);
+    const safeRy = Math.max(ry, 1.5);
+    return `
+    <path d="M ${cx - safeRx} ${topY} L ${cx - safeRx} ${safeBotY} A ${safeRx} ${safeRy} 0 0 0 ${cx + safeRx} ${safeBotY} L ${cx + safeRx} ${topY} Z" class="${bodyClass}"/>
+    <ellipse cx="${cx}" cy="${topY}" rx="${safeRx}" ry="${safeRy}" class="${topClass}"/>`;
+}
+
+$("toggleParts").onclick = () => {
+    const sec = $("partsSection");
+    const btn = $("toggleParts");
+    if(sec.style.display === "grid"){
+        sec.style.display = "none";
+        btn.classList.remove("active");
+        btn.textContent = "展開各零件圖面 (A、B、C — 第一角法)";
+    } else {
+        sec.style.display = "grid";
+        btn.classList.add("active");
+        btn.textContent = "隱藏各零件圖面 (A、B、C — 第一角法)";
+    }
+};
+
+function hDim(x1, x2, y, text, isTop=true){
+    let dir = isTop ? -1 : 1;
+    let extY1 = y - dir*6, extY2 = y + dir*4, textY = isTop ? y - 5 : y + 13;
+    return `<line x1="${x1}" y1="${extY1}" x2="${x1}" y2="${extY2}" class="dimline"/><line x1="${x2}" y1="${extY1}" x2="${x2}" y2="${extY2}" class="dimline"/><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="dimline"/><text x="${(x1+x2)/2}" y="${textY}" text-anchor="middle" class="dim">${text}</text>`;
+}
+
+function vDim(x, y1, y2, text, isLeft=true){
+    let dir = isLeft ? -1 : 1;
+    let extX1 = x - dir*6, extX2 = x + dir*4, textX = isLeft ? x - 6 : x + 6, anchor = isLeft ? "end" : "start";
+    return `<line x1="${extX1}" y1="${y1}" x2="${extX2}" y2="${y1}" class="dimline"/><line x1="${extX1}" y1="${y2}" x2="${extX2}" y2="${y2}" class="dimline"/><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" class="dimline"/><text x="${textX}" y="${(y1+y2)/2 + 4}" text-anchor="${anchor}" class="dim">${text}</text>`;
+}
+
+function render(){
+    let v=ids.map(x=>Number($(x).value));
+    if(v.some(x=>!Number.isFinite(x)||x<=0)){
+        $("err").textContent="請輸入大於 0 的數值。";
+        $("totalH").textContent="—";
+        return false;
+    }
+    $("err").textContent="";
+    const totalH = getTotalHeight(v);
+    $("totalH").textContent = formatNum(totalH);
+
+    // 依總高度動態調整垂直比例，讓數值變長變短都能清楚反映
+    const elevScale = clamp(240 / Math.max(totalH, 40), 0.55, 1.35);
+
+    // ==========================================
+    // 1. 整體組合圖（第一角法排版 + 隨數值伸縮之立體爆炸圖）
+    // ==========================================
+    let outAsm = [];
+    let overlayAsm = [];
+    outAsm.push(firstAngleBadgeSvg(28, 36));
+
+    let cx1 = 210;
+    let cTh = clamp(v[5] * elevScale, 6, 55);
+    let cDi = clamp(v[4] * 0.72, 48, 155);
+    let cPh = clamp(v[7] * elevScale, 4, 36);
+    let cPd = clamp(v[6] * 1.4, 4, 32);
+    let bLen = clamp(v[3] * elevScale, 16, 210);
+    let bDia = clamp(v[2] * 1.3, 6, 36);
+    let aH = clamp(v[1] * elevScale, 10, 105);
+    let aD = clamp(v[0] * 1.15, 18, 85);
+
+    let totalElevDrawH = cTh + bLen + aH;
+    let baseBottomY = clamp(120 + totalElevDrawH, 220, 420);
+    let cTopY = baseBottomY - cTh;
+    let bTopY = cTopY - bLen;
+    let aTopY = bTopY - aH;
+
+    let cx2 = 520;
+    let cy3 = clamp(baseBottomY + 125, 360, 585);
+    let rScale = 62 / Math.max(v[4]/2, 1);
+    let rc = clamp((v[4]/2)*rScale, 18, 72);
+    let ra = clamp((v[0]/2)*rScale, 6, rc * 0.9);
+    let rb = clamp((v[2]/2)*rScale, 3, rc * 0.75);
+    let rcp = clamp((v[6]/2)*rScale, 1.5, rc * 0.6);
+
+    const svgAsmHeight = Math.max(660, cy3 + rc + 65);
+    $("svg_assembly").setAttribute("viewBox", `0 0 1280 ${Math.round(svgAsmHeight)}`);
+
+    outAsm.push(projLineSvg(cx1 + aD/2, aTopY, cx2 - aD/2, aTopY));
+    outAsm.push(projLineSvg(cx1 + bDia/2, bTopY, cx2 - bDia/2, bTopY));
+    outAsm.push(projLineSvg(cx1 + cDi/2, cTopY, cx2 - cDi/2, cTopY));
+    outAsm.push(projLineSvg(cx1 + cDi/2, baseBottomY, cx2 - cDi/2, baseBottomY));
+
+    outAsm.push(projLineSvg(cx1 - cDi/2, baseBottomY, cx1 - rc, cy3));
+    outAsm.push(projLineSvg(cx1 + cDi/2, baseBottomY, cx1 + rc, cy3));
+
+    // 1A. 正視圖
+    outAsm.push(`<text x="${cx1}" y="${aTopY - 34}" text-anchor="middle" class="view-label">正視圖</text>`);
+    outAsm.push(`<rect x="${cx1 - cDi/2}" y="${cTopY}" width="${cDi}" height="${cTh}" class="base"/>`);
+    outAsm.push(`<rect x="${cx1 - cPd/2}" y="${cTopY - cPh}" width="${cPd}" height="${cPh}" class="shape"/>`);
+    outAsm.push(`<rect x="${cx1 - bDia/2}" y="${bTopY}" width="${bDia}" height="${bLen}" class="shape"/>`);
+    outAsm.push(`<rect x="${cx1 - aD/2}" y="${aTopY}" width="${aD}" height="${aH}" class="shape"/>`);
+    outAsm.push(hDim(cx1 - aD/2, cx1 + aD/2, aTopY - 12, `Ø${v[0]}`, true));
+    outAsm.push(vDim(cx1 - cDi/2 - 14, bTopY, cTopY, `B長${v[3]}`, true));
+    outAsm.push(vDim(cx1 + cDi/2 + 14, aTopY, baseBottomY, `總高${formatNum(totalH)}`, false));
+    outAsm.push(hDim(cx1 - cDi/2, cx1 + cDi/2, baseBottomY + 14, `Ø${v[4]}`, false));
+    overlayAsm.push(centerLineSvg(cx1, aTopY - 22, cx1, baseBottomY + 24));
+
+    // 1B. 左側視圖（外觀）
+    outAsm.push(`<text x="${cx2}" y="${aTopY - 34}" text-anchor="middle" class="view-label">左側視圖（外觀）</text>`);
+    outAsm.push(`<rect x="${cx2 - cDi/2}" y="${cTopY}" width="${cDi}" height="${cTh}" class="base"/>`);
+    outAsm.push(`<rect x="${cx2 - bDia/2}" y="${bTopY}" width="${bDia}" height="${bLen}" class="shape"/>`);
+    outAsm.push(`<rect x="${cx2 - aD/2}" y="${aTopY}" width="${aD}" height="${aH}" class="shape"/>`);
+    let recW = Math.max(Math.min(bDia * 0.68, bDia - 4), 4);
+    let recH = Math.max(Math.min(cPh + 6, bLen * 0.35), 8);
+    outAsm.push(`<rect x="${cx2 - recW/2}" y="${cTopY - recH}" width="${recW}" height="${recH}" class="hidden-line"/>`);
+    overlayAsm.push(centerLineSvg(cx2, aTopY - 22, cx2, baseBottomY + 24));
+
+    // 1C. 總俯視圖（置於正視下方）
+    outAsm.push(`<circle cx="${cx1}" cy="${cy3}" r="${rc}" class="base"/>`);
+    outAsm.push(`<circle cx="${cx1}" cy="${cy3}" r="${ra}" class="hidden-line"/>`);
+    outAsm.push(`<circle cx="${cx1}" cy="${cy3}" r="${rb}" class="shape"/>`);
+    outAsm.push(`<circle cx="${cx1}" cy="${cy3}" r="${rcp}" class="shape"/>`);
+    outAsm.push(`<text x="${cx1}" y="${cy3 + rc + 30}" text-anchor="middle" class="view-label">俯視圖（置於正視下方）</text>`);
+    overlayAsm.push(centerLineSvg(cx1, cy3 - rc - 18, cx1, cy3 + rc + 18));
+    overlayAsm.push(centerLineSvg(cx1 - rc - 18, cy3, cx1 + rc + 18, cy3));
+
+    // 1D. 立體爆炸圖（隨數值即時變長變短）
+    let cx4 = 990;
+    let isoScale = clamp(185 / Math.max(totalH, 40), 0.45, 1.15);
+    let isoRScale = 126 / Math.max(v[4] / 2, 1);
+
+    let isoCRx = clamp((v[4] / 2) * isoRScale, 42, 145);
+    let isoCRy = isoCRx / 3;
+    let isoCH = clamp(v[5] * isoScale, 6, 48);
+
+    let isoBossRx = clamp((v[6] / 2) * isoRScale * 1.4, 8, isoCRx * 0.55);
+    let isoBossRy = isoBossRx / 2.6;
+    let isoBossH = clamp(v[7] * isoScale * 1.3, 8, 42);
+
+    let isoBRx = clamp((v[2] / 2) * isoRScale * 1.3, 5, isoCRx * 0.45);
+    let isoBRy = isoBRx / 2.5;
+    let isoBLen = clamp(v[3] * isoScale, 24, 195);
+
+    let isoARx = clamp((v[0] / 2) * isoRScale * 1.1, 16, isoCRx * 0.65);
+    let isoARy = isoARx / 2.6;
+    let isoAH = clamp(v[1] * isoScale, 14, 95);
+
+    let gapBoss = 36;
+    let gapB = 28;
+    let gapA = 26;
+
+    let totalIsoStack = isoCH + gapBoss + isoBossH + gapB + isoBLen + gapA + isoAH;
+    let cBaseTopY = clamp(150 + totalIsoStack, 270, svgAsmHeight - 115);
+    let cBaseBotY = cBaseTopY + isoCH;
+
+    let bossBotY = cBaseTopY - gapBoss;
+    let bossTopY = bossBotY - isoBossH;
+
+    let bBotY = bossTopY - gapB;
+    let bTopY_iso = bBotY - isoBLen;
+
+    let aBotY = bTopY_iso - gapA;
+    let aTopY_iso = aBotY - isoAH;
+
+    outAsm.push(`<line x1="735" y1="35" x2="735" y2="${svgAsmHeight - 35}" stroke="#d8e0e8" stroke-width="1.2"/>`);
+
+    outAsm.push(isoCylinderSvg(cx4, cBaseTopY, cBaseBotY, isoCRx, isoCRy, "iso-base", "iso-base-top"));
+    outAsm.push(isoCylinderSvg(cx4, bossTopY, bossBotY, isoBossRx, isoBossRy, "iso-shape", "iso-shape-top"));
+    outAsm.push(isoCylinderSvg(cx4, bTopY_iso, bBotY, isoBRx, isoBRy, "iso-shape", "iso-shape-top"));
+    outAsm.push(isoCylinderSvg(cx4, aTopY_iso, aBotY, isoARx, isoARy, "iso-shape", "iso-shape-top"));
+
+    overlayAsm.push(centerLineSvg(cx4, aTopY_iso - 28, cx4, cBaseBotY + 34));
+
+    outAsm.push(`<line x1="${cx4 + isoARx}" y1="${aTopY_iso + isoAH/2}" x2="${cx4 + 152}" y2="${aTopY_iso + isoAH/2}" class="dimline"/>`);
+    outAsm.push(`<text x="${cx4 + 156}" y="${aTopY_iso + isoAH/2 + 4}" class="explode-tag">工件 A (${v[1]})</text>`);
+
+    outAsm.push(`<line x1="${cx4 + isoBRx}" y1="${bTopY_iso + isoBLen/2}" x2="${cx4 + 152}" y2="${bTopY_iso + isoBLen/2}" class="dimline"/>`);
+    outAsm.push(`<text x="${cx4 + 156}" y="${bTopY_iso + isoBLen/2 + 4}" class="explode-tag">工件 B (${v[3]})</text>`);
+
+    outAsm.push(`<line x1="${cx4 + isoBossRx}" y1="${bossTopY + isoBossH/2}" x2="${cx4 + 152}" y2="${bossTopY + isoBossH/2}" class="dimline"/>`);
+    outAsm.push(`<text x="${cx4 + 156}" y="${bossTopY + isoBossH/2 + 4}" class="explode-tag">中央凸起 (${v[7]})</text>`);
+
+    outAsm.push(`<line x1="${cx4 + isoCRx}" y1="${cBaseTopY + isoCH/2}" x2="${cx4 + 152}" y2="${cBaseTopY + isoCH/2}" class="dimline"/>`);
+    outAsm.push(`<text x="${cx4 + 156}" y="${cBaseTopY + isoCH/2 + 4}" class="explode-tag">工件 C 底板 (${v[5]})</text>`);
+
+    outAsm.push(`<text x="${cx4}" y="${svgAsmHeight - 24}" text-anchor="middle" class="view-label">立體爆炸圖（Exploded View — 隨尺寸伸縮）</text>`);
+
+    outAsm.push(...overlayAsm);
+    $("drawingAssembly").innerHTML = outAsm.join("");
+
+    // ==========================================
+    // 2. 工件 A（隨 A-01 外徑、A-02 高度伸縮）
+    // ==========================================
+    let outA = [];
+    let overlayA = [];
+    outA.push(firstAngleBadgeSvg(28, 34));
+    let wA = clamp(v[0] * 1.8, 28, 150);
+    let hA = clamp(v[1] * 2.2, 24, 195);
+    let ax1 = 240, ay1 = 90;
+    let ax2 = 560, wallW = clamp(wA * 0.12, 4, 14);
+    let rA_view = clamp(wA / 2, 14, 72), cyA_top = ay1 + hA + 95;
+    $("svg_partA").setAttribute("viewBox", `0 0 1000 ${Math.round(cyA_top + rA_view + 50)}`);
+
+    outA.push(projLineSvg(ax1 + wA/2, ay1, ax2 - wA/2, ay1));
+    outA.push(projLineSvg(ax1 + wA/2, ay1 + hA, ax2 - wA/2, ay1 + hA));
+    outA.push(projLineSvg(ax1 - wA/2, ay1 + hA, ax1 - rA_view, cyA_top));
+    outA.push(projLineSvg(ax1 + wA/2, ay1 + hA, ax1 + rA_view, cyA_top));
+
+    outA.push(`<text x="${ax1}" y="${ay1 - 32}" text-anchor="middle" class="view-label">工件 A 正視圖</text>`);
+    outA.push(`<rect x="${ax1 - wA/2}" y="${ay1}" width="${wA}" height="${hA}" class="shape"/>`);
+    outA.push(hDim(ax1 - wA/2, ax1 + wA/2, ay1 - 12, `Ø${v[0]}`, true));
+    outA.push(vDim(ax1 - wA/2 - 14, ay1, ay1 + hA, `${v[1]}`, true));
+    overlayA.push(centerLineSvg(ax1, ay1 - 18, ax1, ay1 + hA + 18));
+
+    outA.push(`<text x="${ax2}" y="${ay1 - 32}" text-anchor="middle" class="view-label">工件 A 左側視圖（外觀）</text>`);
+    outA.push(`<rect x="${ax2 - wA/2}" y="${ay1}" width="${wA}" height="${hA}" class="shape"/>`);
+    outA.push(`<rect x="${ax2 - wA/2 + wallW}" y="${ay1 + Math.min(12, hA*0.25)}" width="${Math.max(wA - 2*wallW, 4)}" height="${Math.max(hA - Math.min(12, hA*0.25), 4)}" class="hidden-line"/>`);
+    outA.push(`<polyline points="${ax2 + wA/2 - wallW/2},${ay1 + 6} ${ax2 + wA/2 + 28},${ay1 + 6}" class="dimline"/>`);
+    outA.push(`<text x="${ax2 + wA/2 + 32}" y="${ay1 + 10}" class="unknown-dim">頂厚：待確認</text>`);
+    outA.push(`<polyline points="${ax2 + wA/2 - wallW/2},${ay1 + hA*0.75} ${ax2 + wA/2 + 28},${ay1 + hA*0.75}" class="dimline"/>`);
+    outA.push(`<text x="${ax2 + wA/2 + 32}" y="${ay1 + hA*0.75 + 4}" class="unknown-dim">壁厚：待確認</text>`);
+    overlayA.push(centerLineSvg(ax2, ay1 - 18, ax2, ay1 + hA + 18));
+
+    outA.push(`<circle cx="${ax1}" cy="${cyA_top}" r="${rA_view}" class="shape"/>`);
+    outA.push(`<circle cx="${ax1}" cy="${cyA_top}" r="${rA_view*0.72}" class="hidden-line"/>`);
+    outA.push(`<text x="${ax1}" y="${cyA_top + rA_view + 28}" text-anchor="middle" class="view-label">工件 A 俯視圖</text>`);
+    overlayA.push(centerLineSvg(ax1, cyA_top - rA_view - 16, ax1, cyA_top + rA_view + 16));
+    overlayA.push(centerLineSvg(ax1 - rA_view - 16, cyA_top, ax1 + rA_view + 16, cyA_top));
+
+    outA.push(...overlayA);
+    $("drawingPartA").innerHTML = outA.join("");
+
+    // ==========================================
+    // 3. 工件 B（隨 B-01 直徑、B-02 長度伸縮）
+    // ==========================================
+    let outB = [];
+    let overlayB = [];
+    outB.push(firstAngleBadgeSvg(28, 34));
+    let wB = clamp(v[2] * 2.2, 10, 90);
+    let hB = clamp(v[3] * 1.3, 25, 275);
+    let bx1 = 240, by1 = 80;
+    let bx2 = 560;
+    let rB_view = clamp(wB / 2, 5, 48), cyB_top = by1 + hB + 85;
+    $("svg_partB").setAttribute("viewBox", `0 0 1000 ${Math.round(cyB_top + rB_view + 50)}`);
+
+    outB.push(projLineSvg(bx1 + wB/2, by1, bx2 - wB/2, by1));
+    outB.push(projLineSvg(bx1 + wB/2, by1 + hB, bx2 - wB/2, by1 + hB));
+    outB.push(projLineSvg(bx1 - wB/2, by1 + hB, bx1 - rB_view, cyB_top));
+    outB.push(projLineSvg(bx1 + wB/2, by1 + hB, bx1 + rB_view, cyB_top));
+
+    outB.push(`<text x="${bx1}" y="${by1 - 32}" text-anchor="middle" class="view-label">工件 B 正視圖</text>`);
+    outB.push(`<rect x="${bx1 - wB/2}" y="${by1}" width="${wB}" height="${hB}" class="shape"/>`);
+    outB.push(hDim(bx1 - wB/2, bx1 + wB/2, by1 - 12, `Ø${v[2]}`, true));
+    outB.push(vDim(bx1 - wB/2 - 14, by1, by1 + hB, `${v[3]}`, true));
+    overlayB.push(centerLineSvg(bx1, by1 - 18, bx1, by1 + hB + 18));
+
+    outB.push(`<text x="${bx2}" y="${by1 - 32}" text-anchor="middle" class="view-label">工件 B 左側視圖（外觀）</text>`);
+    let holeW = Math.max(wB * 0.45, 4), holeH = Math.min(26, hB * 0.4);
+    outB.push(`<rect x="${bx2 - wB/2}" y="${by1}" width="${wB}" height="${hB}" class="shape"/>`);
+    outB.push(`<rect x="${bx2 - holeW/2}" y="${by1 + hB - holeH}" width="${holeW}" height="${holeH}" class="hidden-line"/>`);
+    outB.push(`<polyline points="${bx2 + holeW/2},${by1 + hB - holeH/2} ${bx2 + wB/2 + 25},${by1 + hB - holeH/2}" class="dimline"/>`);
+    outB.push(`<text x="${bx2 + wB/2 + 29}" y="${by1 + hB - holeH/2 + 4}" class="unknown-dim">配合孔: 待確認</text>`);
+    overlayB.push(centerLineSvg(bx2, by1 - 18, bx2, by1 + hB + 18));
+
+    outB.push(`<circle cx="${bx1}" cy="${cyB_top}" r="${rB_view}" class="shape"/>`);
+    outB.push(`<text x="${bx1}" y="${cyB_top + rB_view + 28}" text-anchor="middle" class="view-label">工件 B 俯視圖</text>`);
+    overlayB.push(centerLineSvg(bx1, cyB_top - rB_view - 16, bx1, cyB_top + rB_view + 16));
+    overlayB.push(centerLineSvg(bx1 - rB_view - 16, cyB_top, bx1 + rB_view + 16, cyB_top));
+
+    outB.push(...overlayB);
+    $("drawingPartB").innerHTML = outB.join("");
+
+    // ==========================================
+    // 4. 工件 C（隨底板與中央凸起尺寸伸縮）
+    // ==========================================
+    let outC = [];
+    let overlayC = [];
+    outC.push(firstAngleBadgeSvg(28, 34));
+    let wC = clamp(v[4] * 0.9, 55, 220);
+    let hC = clamp(v[5] * 1.8, 8, 95);
+    let phC = clamp(v[7] * 2.0, 6, 75);
+    let pwC = clamp(v[6] * 2.5, 4, wC * 0.7);
+    let cx_1 = 240, cy_1 = 125;
+    let cx_2 = 560;
+    let rC_view = clamp(wC * 0.35, 24, 78), rCP_view = clamp(pwC / 2, 2.5, rC_view * 0.7), cy_3 = cy_1 + hC + 105;
+    $("svg_partC").setAttribute("viewBox", `0 0 1000 ${Math.round(cy_3 + rC_view + 50)}`);
+
+    outC.push(projLineSvg(cx_1 + pwC/2, cy_1 - phC, cx_2 - pwC/2, cy_1 - phC));
+    outC.push(projLineSvg(cx_1 + wC/2, cy_1, cx_2 - wC/2, cy_1));
+    outC.push(projLineSvg(cx_1 + wC/2, cy_1 + hC, cx_2 - wC/2, cy_1 + hC));
+    outC.push(projLineSvg(cx_1 - wC/2, cy_1 + hC, cx_1 - rC_view, cy_3));
+    outC.push(projLineSvg(cx_1 + wC/2, cy_1 + hC, cx_1 + rC_view, cy_3));
+
+    outC.push(`<text x="${cx_1}" y="${cy_1 - phC - 26}" text-anchor="middle" class="view-label">工件 C 正視圖</text>`);
+    outC.push(`<rect x="${cx_1 - wC/2}" y="${cy_1}" width="${wC}" height="${hC}" class="base"/>`);
+    outC.push(`<rect x="${cx_1 - pwC/2}" y="${cy_1 - phC}" width="${pwC}" height="${phC}" class="shape"/>`);
+    outC.push(hDim(cx_1 - wC/2, cx_1 + wC/2, cy_1 + hC + 14, `Ø${v[4]}`, false));
+    outC.push(vDim(cx_1 + wC/2 + 14, cy_1, cy_1 + hC, `${v[5]}`, false));
+    overlayC.push(centerLineSvg(cx_1, cy_1 - phC - 18, cx_1, cy_1 + hC + 18));
+
+    outC.push(`<text x="${cx_2}" y="${cy_1 - phC - 26}" text-anchor="middle" class="view-label">工件 C 左側視圖（外觀）</text>`);
+    outC.push(`<rect x="${cx_2 - wC/2}" y="${cy_1}" width="${wC}" height="${hC}" class="base"/>`);
+    outC.push(`<rect x="${cx_2 - pwC/2}" y="${cy_1 - phC}" width="${pwC}" height="${phC}" class="shape"/>`);
+    overlayC.push(centerLineSvg(cx_2, cy_1 - phC - 18, cx_2, cy_1 + hC + 18));
+
+    outC.push(`<circle cx="${cx_1}" cy="${cy_3}" r="${rC_view}" class="base"/>`);
+    outC.push(`<circle cx="${cx_1}" cy="${cy_3}" r="${rCP_view}" class="shape"/>`);
+    outC.push(`<text x="${cx_1}" y="${cy_3 + rC_view + 28}" text-anchor="middle" class="view-label">工件 C 俯視圖</text>`);
+    overlayC.push(centerLineSvg(cx_1, cy_3 - rC_view - 16, cx_1, cy_3 + rC_view + 16));
+    overlayC.push(centerLineSvg(cx_1 - rC_view - 16, cy_3, cx_1 + rC_view + 16, cy_3));
+
+    outC.push(...overlayC);
+    $("drawingPartC").innerHTML = outC.join("");
+    return true;
+}
+
+// 將 JPEG DataURL 包裝為單一標準 PDF（1 pt = 1/72 inch，A4 為 595.28 x 841.89 pt）
+function buildSinglePdfFromJpegDataUrl(jpegDataUrl, pageW_mm, pageH_mm) {
+    const base64 = jpegDataUrl.split(',')[1];
+    const binary = atob(base64);
+    const imgLen = binary.length;
+
+    const imgW_px = Math.round((pageW_mm * 300) / 25.4);
+    const imgH_px = Math.round((pageH_mm * 300) / 25.4);
+
+    const ptPerMm = 72 / 25.4;
+    const wPt = (pageW_mm * ptPerMm).toFixed(2);
+    const hPt = (pageH_mm * ptPerMm).toFixed(2);
+
+    const contentStream = `q\n${wPt} 0 0 ${hPt} 0 0 cm\n/Im0 Do\nQ\n`;
+
+    const chunks = [];
+    const offsets = [];
+    let totalBytes = 0;
+
+    const pushAscii = (str) => {
+        const arr = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; i++) arr[i] = str.charCodeAt(i);
+        chunks.push(arr);
+        totalBytes += arr.length;
+    };
+
+    const pushBytes = (arr) => {
+        chunks.push(arr);
+        totalBytes += arr.length;
+    };
+
+    pushAscii("%PDF-1.4\n");
+
+    offsets[1] = totalBytes;
+    pushAscii("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+    offsets[2] = totalBytes;
+    pushAscii("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+    offsets[3] = totalBytes;
+    pushAscii(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+    offsets[4] = totalBytes;
+    pushAscii(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW_px} /Height ${imgH_px} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgLen} >>\nstream\n`);
+    const imgArr = new Uint8Array(imgLen);
+    for (let i = 0; i < imgLen; i++) imgArr[i] = binary.charCodeAt(i);
+    pushBytes(imgArr);
+    pushAscii("\nendstream\nendobj\n");
+
+    offsets[5] = totalBytes;
+    pushAscii(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+    const xrefOffset = totalBytes;
+    pushAscii("xref\n0 6\n");
+    pushAscii("0000000000 65535 f \n");
+    for (let i = 1; i <= 5; i++) {
+        pushAscii(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
+    }
+
+    pushAscii(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+    return new Blob(chunks, { type: "application/pdf" });
+}
+
+function createDrawingHelpers(ctx, PX_PER_MM) {
+    const drawRectMm = (cx_mm, bottomY_mm, rw_mm, rh_mm, fill, stroke) => {
+        const x = (cx_mm - rw_mm / 2) * PX_PER_MM;
+        const y = (bottomY_mm - rh_mm) * PX_PER_MM;
+        const w = rw_mm * PX_PER_MM;
+        const h = rh_mm * PX_PER_MM;
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.6;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+    };
+
+    const drawCircleMm = (cx_mm, cy_mm, d_mm, fill, stroke, isDashed = false) => {
+        const x = cx_mm * PX_PER_MM;
+        const y = cy_mm * PX_PER_MM;
+        const r = (d_mm / 2) * PX_PER_MM;
+        ctx.save();
+        if (isDashed) ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill();
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = isDashed ? 1.8 : 2.6;
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const drawCenterLineMm = (x1_mm, y1_mm, x2_mm, y2_mm) => {
+        ctx.save();
+        ctx.setLineDash([18, 5, 3, 5]);
+        ctx.strokeStyle = "#687b8c";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x1_mm * PX_PER_MM, y1_mm * PX_PER_MM);
+        ctx.lineTo(x2_mm * PX_PER_MM, y2_mm * PX_PER_MM);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const drawProjLineMm = (x1_mm, y1_mm, x2_mm, y2_mm) => {
+        ctx.save();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = "#c9a68a";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x1_mm * PX_PER_MM, y1_mm * PX_PER_MM);
+        ctx.lineTo(x2_mm * PX_PER_MM, y2_mm * PX_PER_MM);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const drawHDimMm = (x1_mm, x2_mm, y_mm, label, isTop = true) => {
+        const x1 = x1_mm * PX_PER_MM, x2 = x2_mm * PX_PER_MM, y = y_mm * PX_PER_MM;
+        const dir = isTop ? -1 : 1;
+        ctx.strokeStyle = "#36536b";
+        ctx.fillStyle = "#263746";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y - dir * 14); ctx.lineTo(x1, y + dir * 10);
+        ctx.moveTo(x2, y - dir * 14); ctx.lineTo(x2, y + dir * 10);
+        ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.font = "bold 24px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, (x1 + x2) / 2, isTop ? y - 10 : y + 30);
+        ctx.textAlign = "left";
+    };
+
+    const drawVDimMm = (x_mm, y1_mm, y2_mm, label, isLeft = true) => {
+        const x = x_mm * PX_PER_MM, y1 = y1_mm * PX_PER_MM, y2 = y2_mm * PX_PER_MM;
+        const dir = isLeft ? -1 : 1;
+        ctx.strokeStyle = "#36536b";
+        ctx.fillStyle = "#263746";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - dir * 14, y1); ctx.lineTo(x + dir * 10, y1);
+        ctx.moveTo(x - dir * 14, y2); ctx.lineTo(x + dir * 10, y2);
+        ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+        ctx.stroke();
+        ctx.font = "bold 24px system-ui, sans-serif";
+        ctx.textAlign = isLeft ? "right" : "left";
+        ctx.fillText(label, isLeft ? x - 12 : x + 12, (y1 + y2) / 2 + 8);
+        ctx.textAlign = "left";
+    };
+
+    const drawFirstAngleSymbol = (x_mm, y_mm) => {
+        const x = x_mm * PX_PER_MM, y = y_mm * PX_PER_MM;
+        ctx.save();
+        ctx.strokeStyle = "#385b76";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 12);
+        ctx.lineTo(x + 32, y - 20);
+        ctx.lineTo(x + 32, y + 20);
+        ctx.lineTo(x, y + 12);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + 62, y, 20, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + 62, y, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([12, 4, 2, 4]);
+        ctx.strokeStyle = "#687b8c";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y); ctx.lineTo(x + 90, y);
+        ctx.moveTo(x + 62, y - 26); ctx.lineTo(x + 62, y + 26);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#385b76";
+        ctx.font = "bold 22px system-ui, sans-serif";
+        ctx.fillText("第一角法（左視在右 · 俯視在下）", x + 100, y + 7);
+        ctx.restore();
+    };
+
+    return { drawRectMm, drawCircleMm, drawCenterLineMm, drawProjLineMm, drawHDimMm, drawVDimMm, drawFirstAngleSymbol };
+}
+
+function renderFirstAngleSheet(targetKey, opts, v, DPI, PX_PER_MM) {
+    const SCALE = 1 / 3;
+    const PX_DRAW = PX_PER_MM * SCALE;
+
+    const [aD, aH, bD, bL, cD, cT, cPD, cPH] = v;
+    const totalH = getTotalHeight(v);
+
+    const w_real = targetKey === "assembly" ? Math.max(cD, aD, bD, cPD)
+                 : targetKey === "partA" ? aD
+                 : targetKey === "partB" ? bD : cD;
+    const h_real = targetKey === "assembly" ? totalH
+                 : targetKey === "partA" ? aH
+                 : targetKey === "partB" ? bL : (cT + cPH);
+
+    const w_paper = w_real * SCALE;
+    const h_paper = h_real * SCALE;
+    const gap_paper = 18;
+
+    const hasSide = opts.side;
+    const hasTop = opts.top;
+
+    const groupW_paper = w_paper + (hasSide ? (gap_paper + w_paper) : 0) + 34;
+    const groupH_paper = h_paper + (hasTop ? (gap_paper + w_paper) : 0) + 34;
+
+    const isPortrait = groupH_paper >= groupW_paper;
+    const pageW_mm = isPortrait ? 210 : 297;
+    const pageH_mm = isPortrait ? 297 : 210;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(pageW_mm * PX_PER_MM);
+    canvas.height = Math.round(pageH_mm * PX_PER_MM);
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const mPx = 10 * PX_PER_MM;
+    ctx.strokeStyle = "#263746";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(mPx, mPx, canvas.width - mPx * 2, canvas.height - mPx * 2);
+
+    const targetNames = {
+        assembly: "1. 整體組合圖",
+        partA: "2. 工件 A 圖面",
+        partB: "3. 工件 B 圖面",
+        partC: "4. 工件 C 圖面"
+    };
+
+    ctx.fillStyle = "#263746";
+    ctx.font = "bold 38px system-ui, sans-serif";
+    ctx.fillText(`${targetNames[targetKey]} — 第一角法三視圖（比例 1:3 · PDF）`, mPx + 35, mPx + 58);
+
+    ctx.fillStyle = "#526779";
+    ctx.font = "25px system-ui, sans-serif";
+    ctx.fillText(`第一角法 | 比例 1:3（實際尺寸：印出尺寸 = 3:1）| A4 ${isPortrait ? "直式" : "橫式"} | 300 DPI | 列印請選「100% 實際大小」`, mPx + 35, mPx + 98);
+
+    const sbPaperMm = 100 / 3, sbPx = sbPaperMm * PX_PER_MM;
+    const sbX = canvas.width - mPx - 45 - sbPx;
+    const sbY = mPx + 64;
+    ctx.strokeStyle = "#b42318";
+    ctx.fillStyle = "#b42318";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sbX, sbY);
+    ctx.lineTo(sbX + sbPx, sbY);
+    ctx.stroke();
+    for (let i = 0; i <= sbPaperMm; i += 2) {
+        const tx = sbX + i * PX_PER_MM;
+        const th = (i % 10 === 0) ? 18 : 11;
+        ctx.beginPath();
+        ctx.moveTo(tx, sbY - th);
+        ctx.lineTo(tx, sbY + 4);
+        ctx.stroke();
+    }
+    ctx.font = "bold 22px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("▲ 1:3 校準尺：實際 100 mm，印出約 33.3 mm ▲", sbX + sbPx / 2, sbY + 32);
+    ctx.textAlign = "left";
+
+    const usableW_mm = pageW_mm - 20;
+    const usableH_mm = pageH_mm - 20 - 34 - 10;
+    if (groupW_paper > usableW_mm || groupH_paper > usableH_mm) {
+        ctx.fillStyle = "#b42318";
+        ctx.font = "bold 24px system-ui, sans-serif";
+        ctx.fillText(`⚠ 1:3 圖面 (${Math.round(groupW_paper)} × ${Math.round(groupH_paper)} mm) 超出單張 A4 邊界，請確認列印範圍或調整參數。`, mPx + 35, mPx + 138);
+    }
+
+    const { drawRectMm, drawCircleMm, drawCenterLineMm, drawProjLineMm, drawHDimMm, drawVDimMm, drawFirstAngleSymbol } = createDrawingHelpers(ctx, PX_DRAW);
+    drawFirstAngleSymbol(14 / SCALE, 44 / SCALE);
+
+    const areaTop_real = (10 + 36) / SCALE;
+    const areaH_real = (pageH_mm - 20 - 36 - 10) / SCALE;
+    const gap_real = gap_paper / SCALE;
+
+    const totalBlockW_real = w_real + (hasSide ? (gap_real + w_real) : 0);
+    const totalBlockH_real = h_real + (hasTop ? (gap_real + w_real) : 0);
+
+    const startX_real = (pageW_mm / SCALE - totalBlockW_real) / 2;
+    const frontCx_real = startX_real + w_real / 2;
+    const frontTopY_real = areaTop_real + (areaH_real - totalBlockH_real) / 2 + 4;
+    const frontBotY_real = frontTopY_real + h_real;
+
+    const sideCx_real = frontCx_real + w_real + gap_real;
+    const topCy_real = frontBotY_real + gap_real + w_real / 2;
+
+    const centerLinesQueue = [];
+
+    if (opts.front && hasSide) {
+        drawProjLineMm(frontCx_real + w_real / 2, frontTopY_real, sideCx_real - w_real / 2, frontTopY_real);
+        drawProjLineMm(frontCx_real + w_real / 2, frontBotY_real, sideCx_real - w_real / 2, frontBotY_real);
+    }
+    if (opts.front && hasTop) {
+        drawProjLineMm(frontCx_real - w_real / 2, frontBotY_real, frontCx_real - w_real / 2, topCy_real);
+        drawProjLineMm(frontCx_real + w_real / 2, frontBotY_real, frontCx_real + w_real / 2, topCy_real);
+    }
+
+    const drawElevationPart = (cx_r, botY_r) => {
+        if (targetKey === "assembly") {
+            drawRectMm(cx_r, botY_r, cD, cT, "#e9e2d5", "#776b58");
+            drawRectMm(cx_r, botY_r - cT, cPD, cPH, "#f3d299", "#8a5a14");
+            drawRectMm(cx_r, botY_r - cT, bD, bL, "#dce8f1", "#385b76");
+            drawRectMm(cx_r, botY_r - cT - bL, aD, aH, "#dce8f1", "#385b76");
+        } else if (targetKey === "partA") {
+            drawRectMm(cx_r, botY_r, aD, aH, "#dce8f1", "#385b76");
+        } else if (targetKey === "partB") {
+            drawRectMm(cx_r, botY_r, bD, bL, "#dce8f1", "#385b76");
+        } else if (targetKey === "partC") {
+            drawRectMm(cx_r, botY_r, cD, cT, "#e9e2d5", "#776b58");
+            drawRectMm(cx_r, botY_r - cT, cPD, cPH, "#dce8f1", "#385b76");
+        }
+    };
+
+    ctx.fillStyle = "#263746";
+    ctx.font = "bold 26px system-ui, sans-serif";
+    ctx.textAlign = "center";
+
+    if (opts.front) {
+        drawElevationPart(frontCx_real, frontBotY_real);
+        drawHDimMm(frontCx_real - w_real / 2, frontCx_real + w_real / 2, frontTopY_real - 1.2, `Ø ${w_real} mm`, true);
+        const vLabel = targetKey === "assembly" ? `總高 ${formatNum(totalH)} mm` : `高 ${h_real} mm`;
+        drawVDimMm(frontCx_real - w_real / 2 - 1.2, frontTopY_real, frontBotY_real, vLabel, true);
+        ctx.fillText("正視圖", frontCx_real * PX_DRAW, (frontTopY_real - 3.6) * PX_DRAW);
+        centerLinesQueue.push([frontCx_real, frontTopY_real - 1.8, frontCx_real, frontBotY_real + 1.8]);
+    }
+
+    if (hasSide) {
+        drawElevationPart(sideCx_real, frontBotY_real);
+        ctx.fillText("左側視圖", sideCx_real * PX_DRAW, (frontTopY_real - 3.6) * PX_DRAW);
+        centerLinesQueue.push([sideCx_real, frontTopY_real - 1.8, sideCx_real, frontBotY_real + 1.8]);
+    }
+
+    if (hasTop) {
+        if (targetKey === "assembly") {
+            drawCircleMm(frontCx_real, topCy_real, cD, "#e9e2d5", "#776b58");
+            drawCircleMm(frontCx_real, topCy_real, aD, null, "#526779", true);
+            drawCircleMm(frontCx_real, topCy_real, bD, "#dce8f1", "#385b76");
+            drawCircleMm(frontCx_real, topCy_real, cPD, "#f3d299", "#8a5a14");
+        } else if (targetKey === "partA") {
+            drawCircleMm(frontCx_real, topCy_real, aD, "#dce8f1", "#385b76");
+        } else if (targetKey === "partB") {
+            drawCircleMm(frontCx_real, topCy_real, bD, "#dce8f1", "#385b76");
+        } else if (targetKey === "partC") {
+            drawCircleMm(frontCx_real, topCy_real, cD, "#e9e2d5", "#776b58");
+            drawCircleMm(frontCx_real, topCy_real, cPD, "#dce8f1", "#385b76");
+        }
+        ctx.fillText("俯視圖", frontCx_real * PX_DRAW, (topCy_real + w_real / 2 + 3.2) * PX_DRAW);
+        centerLinesQueue.push([frontCx_real - w_real / 2 - 1.8, topCy_real, frontCx_real + w_real / 2 + 1.8, topCy_real]);
+        centerLinesQueue.push([frontCx_real, topCy_real - w_real / 2 - 1.8, frontCx_real, topCy_real + w_real / 2 + 1.8]);
+    }
+
+    centerLinesQueue.forEach(line => drawCenterLineMm(...line));
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#687b8c";
+    ctx.font = "23px system-ui, sans-serif";
+    ctx.fillText(`第一角法（左視置右、俯視置下）| 繪圖比例 1:3（實際：印出 = 3:1） | 總體高度：${formatNum(totalH)} mm（A-02 ${v[1]} + B-02 ${v[3]} + C-02 ${v[5]}）`, mPx + 35, canvas.height - mPx - 20);
+
+    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.96);
+    return {
+        jpegDataUrl,
+        pdfBlob: buildSinglePdfFromJpegDataUrl(jpegDataUrl, pageW_mm, pageH_mm)
+    };
+}
+
+function getExportSelection(){
+    if(!render()) return null;
+    const opts = {
+        front: $("chkFront").checked,
+        side:  $("chkSide").checked,
+        top:   $("chkTop").checked
+    };
+    if(!opts.front && !opts.side && !opts.top){
+        $("err").textContent = "請至少勾選一個視圖（正視圖、左側視圖或俯視圖）。";
+        return null;
+    }
+    $("err").textContent = "";
+    const target = $("exportTarget").value;
+    const v = ids.map(x => Number($(x).value));
+    const DPI = 300;
+    const PX_PER_MM = DPI / 25.4;
+    return { target, opts, v, DPI, PX_PER_MM };
+}
+
+$("btnPreviewExport").onclick = () => {
+    const sel = getExportSelection();
+    if(!sel) return;
+    const { jpegDataUrl } = renderFirstAngleSheet(sel.target, sel.opts, sel.v, sel.DPI, sel.PX_PER_MM);
+    const filename = getSanitizedFilename();
+    $("previewTitle").textContent = `匯出圖面預覽（1:3）— 檔名：${filename}`;
+    $("exportPreviewImg").src = jpegDataUrl;
+    $("exportPreviewBox").style.display = "block";
+    $("exportPreviewBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
+
+$("btnClosePreview").onclick = () => {
+    $("exportPreviewBox").style.display = "none";
+};
+
+$("btnExport").onclick = () => {
+    const sel = getExportSelection();
+    if(!sel) return;
+    const { pdfBlob } = renderFirstAngleSheet(sel.target, sel.opts, sel.v, sel.DPI, sel.PX_PER_MM);
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    const a = document.createElement("a");
+    a.download = getSanitizedFilename();
+    a.href = pdfUrl;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(pdfUrl), 1500);
+};
+
+$("exportTarget").addEventListener("change", () => {
+    syncDefaultFilename();
+    if($("exportPreviewBox").style.display === "block"){
+        $("btnPreviewExport").click();
+    }
+});
+
+ids.forEach(id => $(id).addEventListener("input", () => {
+    render();
+    if($("exportPreviewBox").style.display === "block"){
+        const sel = getExportSelection();
+        if(sel){
+            const { jpegDataUrl } = renderFirstAngleSheet(sel.target, sel.opts, sel.v, sel.DPI, sel.PX_PER_MM);
+            $("exportPreviewImg").src = jpegDataUrl;
+        }
+    }
+}));
+
+$("reset").onclick = () => {
+    ids.forEach((id,i) => $(id).value = initial[i]);
+    render();
+};
+
+render();
+</script>
+</body>
+</html>
